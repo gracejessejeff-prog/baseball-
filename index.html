@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棒球一番賞 - 職棒 A 賞版</title>
+    <style>
+        :root { --primary: #051937; --accent: #f9b115; --win: #d63031; --bg: #f1f2f6; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; width: 100%; max-width: 550px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); overflow: hidden; }
+        .dashboard { background: var(--primary); color: white; padding: 15px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-box { background: rgba(255,255,255,0.1); padding: 8px; border-radius: 8px; text-align: center; }
+        .stat-box b { display: block; font-size: 20px; color: var(--accent); }
+        .a-monitor { background: #fff; padding: 15px; border-bottom: 2px solid #eee; }
+        .a-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 10px; }
+        .a-tag { font-size: 11px; padding: 6px; background: #fff9db; border: 1px solid #fff3bf; border-radius: 4px; color: #f08c00; text-align: center; transition: 0.3s; }
+        .a-tag.is-a { background: #fff0f0; border-color: #ffc9c9; color: #e03131; font-weight: bold; border-width: 2px; }
+        .a-tag.out { background: #eeeeee; border-color: #bdbdbd; color: #9e9e9e; text-decoration: line-through; opacity: 0.5; }
+        .game-box { padding: 25px; text-align: center; }
+        .slots { display: flex; justify-content: space-around; margin: 20px 0; }
+        .slot { width: 95px; height: 130px; background: #fff; border: 4px solid #333; border-radius: 15px; font-size: 50px; line-height: 130px; }
+        #res-title { font-size: 28px; font-weight: 900; margin: 10px 0; }
+        #res-prize { color: var(--win); font-weight: bold; font-size: 20px; min-height: 30px; white-space: pre-wrap; line-height: 1.6; }
+        #res-time { font-size: 11px; color: #999; margin-top: 15px; font-family: monospace; }
+        .settings { padding: 20px; border-top: 4px solid var(--primary); background: #fafafa; }
+        .config-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+        .config-grid input { width: 100%; box-sizing: border-box; padding: 5px; }
+        .prize-input-group { border-left: 4px solid var(--accent); padding-left: 10px; margin-bottom: 15px; }
+        .prize-input-group label { font-size: 12px; color: #666; font-weight: bold; }
+        .prize-input-group input { width: 100%; padding: 6px; margin: 4px 0; box-sizing: border-box; }
+        .btn-main { background: var(--win); color: white; border: none; padding: 20px; font-size: 22px; border-radius: 12px; cursor: pointer; width: 100%; font-weight: bold; box-shadow: 0 4px 0 #a52424; }
+        .btn-main:active { transform: translateY(2px); box-shadow: 0 2px 0 #a52424; }
+        .btn-main:disabled { background: #bbb; box-shadow: none; }
+        .reset-btn { background: #444; color: white; border: none; padding: 12px; border-radius: 6px; width: 100%; margin-top: 20px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="dashboard">
+        <div class="stat-box">🏆 獎盃<b id="c-🏆">0</b></div>
+        <div class="stat-box">➊ 一壘<b id="c-➊">0</b></div>
+        <div class="stat-box :">➋ 二壘<b id="c-➋">0</b></div>
+        <div class="stat-box">➌ 三壘<b id="c-➌">0</b></div>
+        <div class="stat-box">🏠 本壘<b id="c-🏠">0</b></div>
+        <div class="stat-box">⚾️ 棒球<b id="c-⚾️">0</b></div>
+    </div>
+
+    <div class="a-monitor">
+        <div style="font-size: 13px; font-weight: bold;">💎 獎項剩餘清單 (A賞為大獎)：</div>
+        <div class="a-grid" id="a-grid"></div>
+    </div>
+
+    <div class="game-box">
+        <div style="font-size: 12px; color: #999; margin-bottom: 10px;">總籤數剩餘: <span id="total-count">0</span></div>
+        <div class="slots">
+            <div class="slot" id="s1">?</div>
+            <div class="slot" id="s2">?</div>
+            <div class="slot" id="s3">?</div>
+        </div>
+        <button class="btn-main" onclick="playGame()" id="draw-btn">⚾️ 揮棒抽獎！</button>
+        <div id="res-title"></div>
+        <div id="res-prize"></div>
+        <div id="res-time"></div>
+    </div>
+
+    <div class="settings">
+        <label><b>1. 調整各籤數量：</b></label>
+        <div class="config-grid">
+            <div>🏆 <input type="number" id="q-🏆" value="12" onchange="generatePrizeInputs()"></div>
+            <div>➊ <input type="number" id="q-➊" value="25"></div>
+            <div>➋ <input type="number" id="q-➋" value="20"></div>
+            <div>➌ <input type="number" id="q-➌" value="15"></div>
+            <div>🏠 <input type="number" id="q-🏠" value="8"></div>
+            <div>⚾️ <input type="number" id="q-⚾️" value="120"></div>
+        </div>
+
+        <label><b>2. 設定獎項：</b></label>
+        <div id="a-inputs" style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 10px 0;"></div>
+
+        <label><b>3. 設定其他獎項說明：</b></label>
+        <div class="prize-input-group">
+            <label>完全打擊 (➊+➋+➌):</label>
+            <input type="text" id="p-cycle" value="免單 3 抽">
+            <label>全壘打 (每張🏠):</label>
+            <input type="text" id="p-home" value="免單 1 抽">
+            <label>三振出局 (⚾️⚾️⚾️):</label>
+            <input type="text" id="p-strikeout" value="可惜，下次加油">
+            <label>普通安打 (其他):</label>
+            <input type="text" id="p-hit" value="普通獎項內容">
+        </div>
+
+        <button class="reset-btn" onclick="initGame()">套用設定並重置遊戲</button>
+    </div>
+</div>
+
+<script>
+    let pool = [];
+    let counts = {};
+    let currentA = [];
+    const symbols = ['🏆', '➊', '➋', '➌', '🏠', '⚾️'];
+
+    function generatePrizeInputs() {
+        const num = parseInt(document.getElementById('q-🏆').value) || 0;
+        const aIn = document.getElementById('a-inputs');
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        aIn.innerHTML = '';
+        for(let i=0; i < num; i++) {
+            let label = i === 0 ? 'A賞(大獎)' : (i < 26 ? alphabet[i] + '賞' : '獎項' + (i+1));
+            aIn.innerHTML += `<input type="text" id="ap-${i}" value="${label}" style="font-size:12px; padding:4px;">`;
+        }
+    }
+
+    function initGame() {
+        pool = [];
+        currentA = [];
+        const numA = parseInt(document.getElementById('q-🏆').value) || 0;
+        for(let i=0; i < numA; i++) {
+            currentA.push({ name: document.getElementById(`ap-${i}`).value, out: false, isA: (i === 0) });
+        }
+        symbols.forEach(s => {
+            counts[s] = parseInt(document.getElementById('q-' + s).value) || 0;
+            for(let i=0; i<counts[s]; i++) pool.push(s);
+        });
+        renderAMonitor();
+        updateUI();
+        document.getElementById('res-title').innerText = "準備開賽";
+        document.getElementById('res-prize').innerText = "";
+        document.getElementById('res-time').innerText = "";
+    }
+
+    function renderAMonitor() {
+        const grid = document.getElementById('a-grid');
+        grid.innerHTML = '';
+        currentA.forEach((item, idx) => {
+            const div = document.createElement('div');
+            div.className = `a-tag ${item.out ? 'out' : ''} ${item.isA ? 'is-a' : ''}`;
+            div.innerText = item.name;
+            grid.appendChild(div);
+        });
+    }
+
+    function updateUI() {
+        symbols.forEach(s => document.getElementById('c-' + s).innerText = counts[s]);
+        document.getElementById('total-count').innerText = pool.length;
+    }
+
+    function getCurrentTime() {
+        return new Date().toLocaleString('zh-TW', { hour12: false });
+    }
+
+    function playGame() {
+        if (pool.length < 3) return alert("籤桶已空！");
+        const btn = document.getElementById('draw-btn');
+        btn.disabled = true;
+        pool.sort(() => Math.random() - 0.5);
+        let drawn = [pool.pop(), pool.pop(), pool.pop()];
+        drawn.forEach(s => counts[s]--);
+        updateUI();
+
+        let t = 0;
+        const timer = setInterval(() => {
+            document.getElementById('s1').innerText = symbols[Math.floor(Math.random()*6)];
+            document.getElementById('s2').innerText = symbols[Math.floor(Math.random()*6)];
+            document.getElementById('s3').innerText = symbols[Math.floor(Math.random()*6)];
+            if (++t > 12) {
+                clearInterval(timer);
+                judge(drawn);
+                btn.disabled = false;
+            }
+        }, 60);
+    }
+
+    function judge(res) {
+        document.getElementById('s1').innerText = res[0];
+        document.getElementById('s2').innerText = res[1];
+        document.getElementById('s3').innerText = res[2];
+
+        const title = document.getElementById('res-title');
+        const prize = document.getElementById('res-prize');
+        const timeBox = document.getElementById('res-time');
+        const trophyCount = res.filter(s => s === '🏆').length;
+        const set = new Set(res);
+        
+        timeBox.innerText = "抽籤時間：" + getCurrentTime();
+        let winNames = [];
+
+        // 隨機抽取獎項（包含A賞）
+        for (let i = 0; i < trophyCount; i++) {
+            let available = currentA.filter(a => !a.out);
+            if (available.length > 0) {
+                let picked = available[Math.floor(Math.random() * available.length)];
+                picked.out = true;
+                winNames.push(picked.name);
+            }
+        }
+
+        // 3 🏆 特別判定：稱霸職棒
+        if (trophyCount === 3) {
+            title.innerText = "🏆 稱霸職棒！";
+            title.style.color = "#d32f2f";
+            
+            // 檢查 A 賞是否在剛才被抽中，若沒抽中且 A 賞還在，強制送出
+            let aInHand = winNames.includes(currentA[0].name);
+            let extra = "";
+            
+            if (!aInHand) {
+                if (!currentA[0].out) {
+                    currentA[0].out = true;
+                    extra = "\n✨【職棒賞特別加贈】：" + currentA[0].name;
+                } else {
+                    extra = "\n🎁 A賞已出：額外加贈「再來 3 抽」";
+                }
+            }
+            prize.innerText = "得獎項：" + winNames.join('、') + extra;
+        } 
+        // 1-2 🏆 判定
+        else if (trophyCount > 0) {
+            title.innerText = "✨ 球探注目！";
+            title.style.color = "#f08c00";
+            prize.innerText = "得獎項：" + winNames.join('、');
+        }
+        // 完全打擊
+        else if (set.has('➊') && set.has('➋') && set.has('➌')) {
+            title.innerText = "🔥 完全打擊！";
+            prize.innerText = document.getElementById('p-cycle').value;
+            title.style.color = "#1565c0";
+        }
+        // 其餘邏輯
+        else {
+            let h = res.filter(s => s === '🏠').length;
+            if (h > 0) {
+                title.innerText = "🏠 全壘打！";
+                prize.innerText = document.getElementById('p-home').value + " (x" + h + ")";
+                title.style.color = "#2e7d32";
+            } else if (res.every(s => s === '⚾️')) {
+                title.innerText = "❌ 三振出局";
+                prize.innerText = document.getElementById('p-strikeout').value;
+                title.style.color = "#999";
+            } else {
+                title.innerText = "⚾️ 普通安打";
+                prize.innerText = document.getElementById('p-hit').value;
+                title.style.color = "#333";
+            }
+        }
+        renderAMonitor();
+    }
+
+    generatePrizeInputs();
+    initGame();
+</script>
+</body>
+</html>
